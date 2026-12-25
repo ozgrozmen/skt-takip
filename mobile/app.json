@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "SKT Takip",
+    "slug": "skt-takip",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.skttakip.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Ürün barkodunu ve son kullanma tarihini okumak için kamera izni gereklidir.",
+        "NSPhotoLibraryUsageDescription": "Ürün fotoğrafı seçmek için galeri izni gereklidir."
+      }
+    },
+    "android": {
+      "package": "com.skttakip.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#ECFDF5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "CAMERA",
+        "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED",
+        "SCHEDULE_EXACT_ALARM"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakınındaki marketlerin fiyatlarını göstermek için konumunu kullanıyoruz.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Ürün barkodunu ve son kullanma tarihini taramak için kamera izni gereklidir."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Ürün fotoğrafı çekmek için kamera izni gereklidir.",
+          "photosPermission": "Ürün fotoğrafı seçmek için galeri izni gereklidir."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#059669"
+        }
+      ]
+    ],
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

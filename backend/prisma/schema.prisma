@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProductStatus {
+  ACTIVE
+  CONSUMED
+  DISCARDED
+}
+
+enum EntryMethod {
+  MANUAL
+  OCR
+  BARCODE
+  HYBRID
+}
+
+model User {
+  id              String            @id @default(cuid())
+  email           String            @unique
+  passwordHash    String
+  name            String
+  pushToken       String?
+  alertDaysBefore Int               @default(2)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  products        Product[]
+  cartItems       CartItem[]
+  barcodeMatches  BarcodeMatch[]
+  notifications   NotificationLog[]
+}
+
+model Product {
+  id                  String        @id @default(cuid())
+  userId              String
+  user                User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  normalizedName      String
+  brand               String?
+  barcode             String?
+  category            String        @default("Diğer")
+  quantity            Float         @default(1)
+  unit                String        @default("adet")
+  expiryDate          DateTime
+  entryMethod         EntryMethod   @default(MANUAL)
+  ocrRawText          String?
+  imageUrl            String?
+  notes               String?
+  status              ProductStatus @default(ACTIVE)
+  localNotificationId String?
+  lastNotifiedAt      DateTime?
+  finishedAt          DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  notifications NotificationLog[]
+  cartItems     CartItem[]
+
+  @@index([userId, status, expiryDate])
+  @@index([normalizedName])
+}
+
+model CartItem {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barcode         String?
+  name            String
+  brand           String?
+  quantity        Int      @default(1)
+  checked         Boolean  @default(false)
+  sourceProductId String?
+  sourceProduct   Product? @relation(fields: [sourceProductId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+
+  @@unique([userId, barcode])
+  @@index([userId, checked])
+}
+
+model Recipe {
+  id           String             @id @default(cuid())
+  title        String             @unique
+  description  String
+  category     String             @default("Ana Yemek")
+  prepMinutes  Int                @default(15)
+  cookMinutes  Int                @default(20)
+  servings     Int                @default(2)
+  difficulty   String             @default("Kolay")
+  instructions String[]
+  source       String             @default("CATALOG")
+  isSystem     Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  ingredients  RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id             String  @id @default(cuid())
+  recipeId       String
+  recipe         Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  name           String
+  normalizedName String
+  amount         String?
+  isOptional     Boolean @default(false)
+
+  @@index([normalizedName])
+  @@index([recipeId])
+}
+
+model NotificationLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  type      String
+  title     String
+  body      String
+  isRead    Boolean  @default(false)
+  sentAt    DateTime @default(now())
+
+  @@index([userId, sentAt])
+}
+
+model BarcodeCache {
+  barcode   String   @id
+  name      String
+  brand     String?
+  category  String?
+  imageUrl  String?
+  source    String   @default("OPEN_FOOD_FACTS")
+  updatedAt DateTime @updatedAt
+}
+
+model BarcodeMatch {
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  barcode         String
+  marketfiyatiId  String
+  title           String
+  createdAt       DateTime @default(now())
+
+  @@id([userId, barcode])
+}
+
+model PriceCache {
+  marketfiyatiId String
+  locationKey    String
+  offersJson     Json
+  productJson    Json
+  fetchedAt      DateTime @default(now())
+
+  @@id([marketfiyatiId, locationKey])
+}

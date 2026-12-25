@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skt_takip_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-skt_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skt_strong_password_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-skt_takip}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-skt_user} -d ${POSTGRES_DB:-skt_takip}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: skt_takip_api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-skt_user}:${POSTGRES_PASSWORD:-skt_strong_password_change_me}@postgres:5432/${POSTGRES_DB:-skt_takip}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-replace_with_a_long_random_jwt_secret_for_production}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EXPIRY_ALERT_DAYS: ${EXPIRY_ALERT_DAYS:-2}
+      CRON_SCHEDULE: ${CRON_SCHEDULE:-0 9 * * *}
+    ports:
+      - "4000:4000"
+
+volumes:
+  postgres_data:
